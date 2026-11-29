@@ -44,3 +44,10 @@
 }
 .backdropImage { animation: fondoLento 90s ease-in-out infinite alternate !important; }
 @media (prefers-reduced-motion: reduce) { .backdropImage { animation: none !important; } }
+
+/* Media Bar (plugin): pinta su carrusel en el body y espera que haga scroll la página; header_transparent-dashboard
+   hace que #indexPage tenga su propio scroll, y el carrusel se quedaba quieto encima de las filas. Solo con Media Bar */
+body:has(#slides-container) #indexPage {
+  overflow-y: visible !important;
+  margin-top: 0 !important;
+}

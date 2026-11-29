@@ -54,7 +54,7 @@ html:not(.transparentDocument) .backgroundContainer:not(.withBackdrop) {
 
 /* filo de luz en la navegación y los controles (el contenido queda limpio, sin cristal encima) */
 .skinHeader::before, .videoOsdBottom .osdControls::before,
-.detailButton::before, .emby-scrollbuttons-button::before, .emby-button.raised::before, .button-submit::before,
+.detailButton:not(#slides-container *)::before, .emby-scrollbuttons-button::before, .emby-button.raised::before, .button-submit::before,
 .videoOsd-appBar .MuiIconButton-root::before, .videoOsd-appBar > .MuiTypography-root::before,
 .cardOverlayFab-primary::before, .cardOverlayButton-br .cardOverlayButton::before {
   content: "";
