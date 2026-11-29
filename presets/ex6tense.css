@@ -51,3 +51,9 @@ body:has(#slides-container) #indexPage {
   overflow-y: visible !important;
   margin-top: 0 !important;
 }
+/* Media Bar: la imagen del carrusel solo se desvanecía en el último 8 % y quedaba un corte recto contra el fondo
+   difuminado al hacer scroll; así se funde poco a poco (empieza debajo de los botones) */
+#slides-container {
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, rgba(0,0,0,.6) 80%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 60%, rgba(0,0,0,.6) 80%, transparent 100%);
+}
