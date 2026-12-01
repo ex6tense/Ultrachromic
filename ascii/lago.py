@@ -13,6 +13,10 @@ T, FPS = 48, 12                # 4 s de bucle
 HZ = 0.6                       # horizonte
 GLIFOS = " .:-=+*#%@"
 VELO = 0.34                    # color de la escena detrás de cada carácter
+TAM = 9                        # tamaño de letra de los caracteres
+if "--escena" in sys.argv and sys.argv[sys.argv.index("--escena") + 1] == "pradera":
+    # la pradera va con letras diminutas y densas: el color manda y el texto es la textura, como una pintura de letras
+    COLS, FILAS, CW, CH, TAM, VELO, GLIFOS = 399, 150, 4, 6, 6, .55, " .:;-=+*{}[]#@"
 FUENTE = "C:/Windows/Fonts/consola.ttf"
 
 v, u = np.mgrid[0:FILAS, 0:COLS].astype(float)
@@ -39,7 +43,7 @@ MOMENTOS = {
                   nubes=((22, 26, 54), (96, 108, 156)), capas=[(54, 60, 112), (42, 48, 94), (30, 34, 72), (16, 18, 44)],
                   hondo=(6, 8, 24), reflejo=(.75, .82, 1), orilla=((10, 12, 22), (90, 110, 150)),
                   follaje=((10, 12, 24), (34, 40, 60)), borde=((60, 70, 110), (170, 186, 236)),
-                  polen=(206, 255, 140), n_polen=34, petalos=False, estrellas=220),
+                  polen=(206, 255, 140), n_polen=34, petalos=False, estrellas=220),  # 22 luciérnagas en la pradera (abajo)
     "amanecer": dict(cielo=[(64, 86, 150), (130, 140, 196), (226, 176, 190), (255, 198, 160), (255, 226, 184)],
                      astro=(.58, .5, .045, (255, 250, 228), (255, 214, 160)), halo=(60, (1, .85, .6)), rayos=80,
                      nubes=((150, 140, 186), (255, 220, 214)), capas=[(150, 146, 190), (118, 112, 166), (86, 82, 132), (54, 52, 94)],
@@ -196,15 +200,17 @@ def escena(f):
 HZP = .46                                                       # horizonte de la pradera, más alto que el del lago
 PRADO = {  # hierba lejana (bruma), hierba en sombra, hierba con luz, pétalo, centro de la flor
     "atardecer": ((150, 104, 140), (44, 52, 52), (160, 160, 96), (255, 232, 228), (255, 190, 90)),
-    "noche": ((38, 70, 110), (10, 46, 44), (70, 152, 112), (232, 238, 255), (236, 206, 112)),
+    "noche": ((70, 100, 170), (6, 36, 30), (44, 128, 84), (150, 172, 255), (244, 206, 70)),
     "amanecer": ((128, 128, 168), (36, 58, 62), (136, 166, 112), (255, 246, 240), (255, 210, 110)),
     "dia": ((110, 168, 130), (30, 92, 40), (136, 204, 84), (255, 255, 255), (255, 210, 40)),
 }[NOMBRE]
 _r = np.random.default_rng(31)
-FLORES = sorted(((_r.random(), _r.random() ** 1.7, _r.uniform(0, 6.3)) for _ in range(230)), key=lambda x: x[1])  # de lejos a cerca
-LEJANAS = _r.random((FILAS, COLS)) > .93                       # florecillas sueltas a lo lejos
+# repartidas sobre el suelo en perspectiva (más a lo lejos, donde el campo visible es más ancho), algo más densas delante que un reparto uniforme
+_D = 1.6 + 26 * _r.random(1300) ** .62
+FLORES = sorted(((_r.random(), (1 / d - 1 / 27.6) / (1 / 1.6 - 1 / 27.6), _r.uniform(0, 6.3), d) for d in _D), key=lambda x: x[1])  # de lejos a cerca
+LEJANAS = _r.random((FILAS, COLS)) > .72                       # florecillas sueltas a lo lejos
 # la noche de la pradera es la hora azul: cielo más claro y nubes iluminadas por la luna
-AZUL = dict(cielo=[(14, 30, 96), (26, 58, 150), (44, 86, 180), (66, 108, 190), (96, 128, 196)], nubes=((40, 62, 136), (190, 206, 246)))
+AZUL = dict(cielo=[(16, 34, 118), (26, 66, 186), (40, 92, 214), (66, 118, 218), (104, 148, 224)], nubes=((26, 42, 104), (160, 180, 236)))
 CELDA = CH / CW                                                 # una fila mide CELDA columnas
 
 
@@ -220,29 +226,29 @@ def pradera(f):
     # nubes grandes y esponjosas, más claras por arriba
     n = nubes(u * 2.4 + .2 * cs, v * 5.5 + .2 * sn)
     banda = suave(.02, .1, v) * (1 - suave(.3, .4, v))
-    nube = (suave(.4, .56, n) if NOMBRE == "noche" else suave(.5, .64, n)) * banda  # de día, menos nubes
+    nube = (suave(.36, .52, n) if NOMBRE == "noche" else suave(.5, .64, n)) * banda  # de día, menos nubes
     c = mezcla(c, mezcla(*P["nubes"], (n - .46) * 4 - v * 1.5 + .4), nube * .92)
     # el astro, por delante de las nubes finas
     ax, ay, ar = SOL[0], SOL[1] * HZP / HZ, SOL[2]
     d = np.hypot((u - ax) * ASP, v - ay)
     c = np.where((d < ar)[..., None], mezcla(P["astro"][3], P["astro"][4], d / ar), c)
-    c += (np.exp(-(d / .09) ** 2) * 90)[..., None] * np.array(P["halo"][1])
+    c += (np.exp(-(d / .14) ** 2) * 120)[..., None] * np.array(P["halo"][1])
     # pinos en el horizonte
     cresta = HZP - .012 - np.maximum(pinos(X, 3, 60, .05), pinos(X + .004, 4, 75, .04)) - .015 * monte_r(X * 5, 1)
     c = np.where(((v > cresta[None]) & (v < HZP + .004))[..., None], np.array(P["capas"][3], float), c)
     # hierba en perspectiva: lejos, bruma; cerca, briznas que se mecen
     z = np.clip((v - HZP) / (1 - HZP), 0, 1)
     vaiven = .006 * np.sin(fase + u * 9 + z * 4) * z
-    briznas = hojas((u + vaiven) * 320, v * (30 + 90 * (1 - z)))
-    hierba = mezcla(PRADO[1], PRADO[2], briznas * .9 + z * .25 + .15 * nubes(u * 4, v * 4))
+    briznas = hojas((u + vaiven) * 420, v * (6 + 40 * (1 - z)))            # vetas verticales, como lluvia
+    hierba = mezcla(PRADO[1], PRADO[2], (briznas - .3) * 1.6 + z * .15 + .2 * nubes(u * 4, v * 4))
     hierba = mezcla(hierba, PRADO[0], (1 - z) ** 5)
     puntitos = LEJANAS & (z < .25)
-    hierba = np.where(puntitos[..., None], mezcla(hierba, PRADO[3], 1 - z * 4), hierba)
+    hierba = np.where(puntitos[..., None], mezcla(hierba, (235, 240, 255), 1 - z * 3.5), hierba)  # franja de flores blancas
     c = np.where((v >= HZP + .004)[..., None], hierba, c)
     # margaritas: más grandes cuanto más cerca, cada una se mece con su fase
-    for fx, fz, ph in FLORES:
+    for fx, fz, ph, dist in FLORES:
         fila = HZP + .01 + fz * (1 - HZP - .01)
-        r = .3 + 5 * fz ** 2                                     # radio en filas
+        r = 11 / dist                                            # radio en filas: tamaño ∝ 1 / distancia
         cx = (fx + .004 * fz * np.sin(fase + ph)) * COLS
         cy = fila * FILAS
         if r < .8:
@@ -257,27 +263,33 @@ def pradera(f):
             continue
         dy, dx = yy + .5 - cy, (xx + .5 - cx) / CELDA
         dd, ang = np.hypot(dx, dy), np.arctan2(dy, dx)
-        petalo = dd < r * (.78 + .22 * np.cos(8 * ang + ph))
-        centro = dd < r * .32
+        borde_p = r * (.78 + .22 * np.cos(8 * ang + ph))
+        petalo = dd < borde_p
+        contorno = petalo & (dd > borde_p - .9) & (r > 2.5)                 # línea oscura que marca cada pétalo
+        centro = dd < r * .3
         trozo = c[yy, xx]
         luz = np.clip(.75 - dy / r * .25, 0, 1)                  # algo más claras por arriba
         trozo = np.where(petalo[..., None], mezcla(np.array(PRADO[3]) * .7, PRADO[3], luz), trozo)
+        trozo = np.where(contorno[..., None], np.array(PRADO[3]) * .45, trozo)
         trozo = np.where(centro[..., None], np.array(PRADO[4], float), trozo)
         c[yy, xx] = trozo
     # luciérnagas o polen sobre el campo
     for x0, y0, k, ph in POLEN:
         y_ = HZP + (y0 % .5) * (1 - HZP) * 1.6 - .04 * np.sin(k * fase + ph)
         r_, c_ = int(np.clip(y_, 0, .999) * FILAS), int(((x0 + .02 * np.sin(fase + ph)) % 1) * COLS)
-        c[r_, c_] = mezcla(c[r_, c_], P["polen"], np.array(.55 + .45 * np.sin(2 * k * fase + ph)))
+        b = .55 + .45 * np.sin(2 * k * fase + ph)
+        yy, xx = np.mgrid[max(r_ - 3, 0):min(r_ + 4, FILAS), max(c_ - 4, 0):min(c_ + 5, COLS)]
+        brillo = np.exp(-(((yy - r_) * CELDA) ** 2 + (xx - c_) ** 2) / 5) * b    # halo de la luciérnaga
+        c[yy, xx] = c[yy, xx] + brillo[..., None] * np.array(P["polen"]) * .8
     return np.clip(c, 0, 255)
 
 
 def atlas():
-    fuente = ImageFont.truetype(FUENTE, 9)
+    fuente = ImageFont.truetype(FUENTE, TAM)
     out = []
     for ch in GLIFOS:
         im = Image.new("L", (CW, CH))
-        ImageDraw.Draw(im).text((0, -2), ch, fill=255, font=fuente)
+        ImageDraw.Draw(im).text((0, -2 if TAM > 6 else -1), ch, fill=255, font=fuente)
         out.append(np.asarray(im, float) / 255)
     return np.stack(out)
 
@@ -291,7 +303,9 @@ def fotograma(f, A, rotulo):
     im = Image.fromarray(img.transpose(0, 2, 1, 3, 4).reshape(FILAS * CH, COLS * CW, 3).astype(np.uint8))
     d = ImageDraw.Draw(im)
     viento = 0.6 * np.sin(2 * np.pi * f / T)
-    for k, texto in enumerate(("@ex6tense.ascii", f"{ESCENA} · {NOMBRE}   partículas {len(POLEN)}   viento {viento:+.1f}°")):
+    datos = (f"margaritas {len(FLORES)}   {'luciérnagas' if NOMBRE == 'noche' else 'polen'} {len(POLEN)}   letras {COLS * FILAS:,}"
+             if ESCENA == "pradera" else f"{ESCENA} · {NOMBRE}   partículas {len(POLEN)}   viento {viento:+.1f}°")
+    for k, texto in enumerate(("@ex6tense.ascii", datos)):
         d.text((12, im.height - 34 + k * 14), texto, fill=(230, 226, 240), font=rotulo)
     d.text((im.width - 90, 8), f"t {f / FPS:05.2f}s", fill=(230, 226, 240), font=rotulo)
     return im
