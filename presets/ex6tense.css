@@ -17,6 +17,7 @@
 @import url('../effects/glassy.css');
 @import url('../effects/pan-animation.css');
 @import url('../effects/liquidglass.css');
+@import url('../ascii/fondo-ascii.css');
 
 
 
@@ -56,17 +57,4 @@ body:has(#slides-container) #indexPage {
 #slides-container {
   -webkit-mask-image: linear-gradient(to bottom, #000 60%, rgba(0,0,0,.6) 80%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 60%, rgba(0,0,0,.6) 80%, transparent 100%);
-}
-
-/* fondo ASCII animado (ascii/generar_fondo.py, bucle de 8 s) en el login y en las páginas sin imagen de fondo;
-   con Fondos activado la ficha sigue usando la imagen de lo que se ve. Oscurecido para que el texto se lea */
-#loginPage,
-html:not(.transparentDocument) .backgroundContainer:not(.withBackdrop) {
-  background: linear-gradient(rgba(5, 4, 15, .35), rgba(5, 4, 15, .35)), url('../ascii/fondo.webp') center / cover no-repeat fixed, #05040f !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  #loginPage,
-  html:not(.transparentDocument) .backgroundContainer:not(.withBackdrop) {
-    background: linear-gradient(rgba(5, 4, 15, .35), rgba(5, 4, 15, .35)), url('../ascii/fondo.png') center / cover no-repeat fixed, #05040f !important;
-  }
 }
