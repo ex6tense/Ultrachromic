@@ -10,10 +10,11 @@ COLS, FILAS = 200, 62          # celdas de texto
 CW, CH = 7, 12                 # píxeles por celda → 1400x744
 T, FPS = 96, 12                # 8 s de bucle
 FUENTE, TAM = "C:/Windows/Fonts/consola.ttf", 12
+FONDO = 0.28                   # cuánto color de la escena va detrás de cada carácter (suaviza)
 HORIZ = 0.56                   # altura del horizonte (fracción)
 # cada zona con sus caracteres, de menos a más luz: así se lee qué es cada cosa
-ZONAS = {"cielo": " .:;+x", "estrella": "+*", "luna": "oO0@", "monte": "^/\\#", "colina": ".,;:",
-         "agua": "-~~=", "brillo": "~=*#", "orilla": ".,;'\"|", "tronco": "|||#", "copa": ".:+&%@", "hoja": "*", "luz": ".o*"}
+ZONAS = {"cielo": " .:;+", "estrella": "+*", "luna": "oO0@", "monte": "^/\\#", "colina": ".,;:",
+         "agua": "-~~=", "brillo": "~=*#", "orilla": ".,;'\"|", "tronco": "(|)", "copa": ".,:;*%&", "rama": ".:;!", "hoja": "*", "luz": ".o*"}
 rng = np.random.default_rng(7)
 
 y, x = np.mgrid[0:FILAS, 0:COLS].astype(float)
@@ -29,10 +30,10 @@ def mezcla(a, b, t):
 def cielo(yy, xx):
     """Anochecer: azul noche arriba, violeta, rosa y naranja en el horizonte, con un brillo cian a la izquierda."""
     t = np.clip(yy / HORIZ, 0, 1)
-    paradas = np.array([(14, 16, 52), (52, 36, 120), (140, 60, 160), (235, 110, 140), (255, 170, 120)], float)
+    paradas = np.array([(70, 66, 130), (128, 100, 170), (205, 130, 175), (250, 165, 160), (255, 200, 150)], float)
     pos = np.array([0, .4, .7, .9, 1])
     c = np.stack([np.interp(t, pos, paradas[:, k]) for k in range(3)], -1)
-    c += np.exp(-((xx - 0.3) ** 2 / 0.08 + (yy - 0.25) ** 2 / 0.06))[..., None] * np.array([0, 40, 70])
+    c += np.exp(-((xx - 0.3) ** 2 / 0.08 + (yy - 0.25) ** 2 / 0.06))[..., None] * np.array([20, 10, 30])
     return c
 
 
@@ -44,10 +45,11 @@ def sierra(xx, semilla, alto, base):
 
 cumbre1 = sierra(xn[0], 3, 0.22, HORIZ)        # montañas lejanas
 cumbre2 = sierra(xn[0], 11, 0.09, HORIZ)       # colinas cercanas
-estrellas = [(rng.integers(0, int(FILAS * 0.35)), rng.integers(0, COLS), rng.integers(1, 4), rng.uniform(0, 2 * np.pi)) for _ in range(120)]
-LUNA = (0.7, 0.16, 0.07)                       # x, y, radio (fracción de alto)
-copa = [(rng.normal(0.1, 0.07), rng.normal(0.18, 0.08), rng.uniform(0.06, 0.11)) for _ in range(40)]
-hojas = [(rng.uniform(0.04, 0.3), rng.uniform(0, 1), rng.integers(1, 3), rng.uniform(0, 2 * np.pi)) for _ in range(12)]
+estrellas = [(rng.integers(0, int(FILAS * 0.2)), rng.integers(0, COLS), rng.integers(1, 4), rng.uniform(0, 2 * np.pi)) for _ in range(25)]
+LUNA = (0.66, 0.44, 0.075)                     # el sol, bajo: x, y, radio (fracción de alto)
+SAUCE = (0.15, 0.24)                            # centro de la copa del sauce
+ramas = [(rng.uniform(-1, 1), rng.uniform(0.08, 0.3), rng.uniform(0, 2 * np.pi), rng.uniform(0.3, 1)) for _ in range(34)]  # x relativa, largo, fase, tono
+hojas = [(rng.uniform(0.05, 0.32), rng.uniform(0, 1), rng.integers(1, 3), rng.uniform(0, 2 * np.pi)) for _ in range(12)]
 luciernagas = [(rng.uniform(0.3, 0.95), rng.uniform(0.62, 0.95), rng.uniform(0, 2 * np.pi), rng.integers(1, 3)) for _ in range(16)]
 
 
@@ -58,20 +60,20 @@ def escena(f):
     c = cielo(yn, xn)
     lx, ly, lr = LUNA
     d = np.hypot((xn - lx) * ASPECTO, yn - ly)
-    c += (np.exp(-(d / (lr * 2.5)) ** 2) * 60)[..., None]
+    c += (np.exp(-(d / (lr * 4)) ** 2) * 70)[..., None] * np.array([1, .75, .45])
     luna = d < lr
-    c = np.where(luna[..., None], mezcla((255, 248, 230), (215, 205, 225), (d / lr) ** 4), c)
+    c = np.where(luna[..., None], mezcla((255, 238, 200), (255, 190, 140), (d / lr) ** 2), c)
     zona[luna] = "luna"
     for fy, fx, k, ph in estrellas:
         if not luna[fy, fx]:
             b = 0.5 + 0.5 * np.sin(k * fase + ph)
-            c[fy, fx] = mezcla(c[fy, fx], (255, 250, 255), np.array(b))
+            c[fy, fx] = mezcla(c[fy, fx], (255, 240, 250), np.array(b) * 0.45)
             zona[fy, fx] = "estrella"
     sobre = yn < HORIZ
     m1, m2 = (yn > cumbre1[None, :]) & sobre, (yn > cumbre2[None, :]) & sobre
-    c = np.where(m1[..., None], mezcla((96, 70, 150), (60, 40, 110), (yn - cumbre1) / 0.12), c)
+    c = np.where(m1[..., None], mezcla((170, 120, 170), (130, 92, 150), (yn - cumbre1) / 0.12), c)
     zona[m1] = "monte"
-    c = np.where(m2[..., None], mezcla((40, 30, 80), (28, 20, 56), (yn - cumbre2) / 0.08), c)
+    c = np.where(m2[..., None], mezcla((100, 72, 120), (78, 56, 100), (yn - cumbre2) / 0.08), c)
     zona[m2] = "colina"
     # lago: reflejo del cielo y las montañas con ondas que se desplazan
     agua = ~sobre
@@ -81,30 +83,43 @@ def escena(f):
     rx = np.clip(xn + ox, 0, 0.999)
     ref = cielo(py, rx)
     ci = np.clip((rx * COLS).astype(int), 0, COLS - 1)
-    ref = np.where((py > cumbre1[ci])[..., None], np.array([70, 50, 120.]), ref)
-    ref = np.where((py > cumbre2[ci])[..., None], np.array([32, 24, 62.]), ref)
-    ref = ref * (0.8 - 0.25 * prof)[..., None]
-    dm = np.abs(rx - lx) * ASPECTO / (0.03 + 0.05 * prof)
+    ref = np.where((py > cumbre1[ci])[..., None], np.array([140, 100, 150.]), ref)
+    ref = np.where((py > cumbre2[ci])[..., None], np.array([84, 62, 106.]), ref)
+    ref = ref * (0.85 - 0.2 * prof)[..., None]
+    dm = np.abs(rx - lx) * ASPECTO / (0.04 + 0.08 * prof)
     brillo = np.exp(-dm ** 2) * np.clip(np.sin(2 * np.pi * yn * 37 - 3 * fase + 3 * xn), 0, 1) * agua
-    c = np.where(agua[..., None], ref + (brillo * 210)[..., None], c)
+    c = np.where(agua[..., None], ref + (brillo * 170)[..., None] * np.array([1, .8, .55]), c)
     zona[agua] = "agua"
     zona[brillo > 0.35] = "brillo"
     # orilla, tronco y copa a la izquierda (la copa se mece más arriba)
     orilla = (yn > 0.66 + 0.6 * np.clip(xn - 0.03, 0, None) ** 1.3) & (xn < 0.4)
-    c = np.where(orilla[..., None], mezcla((60, 120, 90), (24, 52, 46), (yn - 0.66) / 0.34), c)
+    c = np.where(orilla[..., None], mezcla((120, 140, 90), (60, 70, 60), (yn - 0.66) / 0.34), c)
     zona[orilla] = "orilla"
-    tronco = (np.abs(xn - 0.1 - 0.25 * (yn - 0.72) ** 2) * ASPECTO < 0.012 + 0.02 * yn) & (yn > 0.2) & (yn < 0.74)
-    c = np.where(tronco[..., None], mezcla((70, 46, 60), (40, 26, 40), yn), c)
+    # sauce llorón: tronco curvo desde la orilla, copa redondeada iluminada por el lado de la luna y ramas que cuelgan
+    sx, sy = SAUCE
+    tx = sx - 0.04 * ((yn - sy) / 0.5) ** 2 + 0.02 * (yn - sy)          # el tronco se curva hacia la orilla
+    tronco = (np.abs(xn - tx) * ASPECTO < 0.012 + 0.03 * np.clip(yn - sy, 0, None)) & (yn > sy) & (yn < 0.73)
+    c = np.where(tronco[..., None], mezcla((140, 100, 110), (70, 46, 62), np.abs(xn - tx) * ASPECTO / 0.02), c)
     zona[tronco] = "tronco"
-    vaiven = 0.012 * np.sin(fase + yn * 3) * (1 - yn)
-    tono = np.zeros_like(xn)
-    for cx, cy, r in copa:
-        dd = np.hypot((xn - cx - vaiven) * ASPECTO, yn - cy)
-        tono = np.maximum(tono, np.where(dd < r, 1 - dd / r, 0))
-    hoja = tono > 0
-    luz = np.clip(tono * 0.8 + 0.35 * np.sin(2 * np.pi * (xn * 11 + yn * 6) + fase) + 0.25 * (xn - 0.05) * 4, 0, 1)
-    c = np.where(hoja[..., None], mezcla((14, 50, 58), (110, 225, 185), luz ** 1.3), c)
-    zona[hoja] = "copa"
+    vaiven = 0.006 * np.sin(fase)
+    ang = np.arctan2(yn - sy, (xn - sx - vaiven) * ASPECTO)
+    borde = 1 + 0.12 * np.sin(5 * ang + 1) + 0.07 * np.sin(11 * ang + 2)   # contorno irregular
+    dc = np.hypot((xn - sx - vaiven) * ASPECTO / 0.16, (yn - sy) / 0.15) / borde
+    copa = (dc < 1) & (yn < sy + 0.06)
+    luz = np.clip(0.75 + 0.6 * ((xn - sx) * ASPECTO / 0.17) - 0.5 * (yn - sy) / 0.13 + 0.15 * np.sin(2 * np.pi * (xn * 23 + yn * 17)), 0, 1)
+    c = np.where(copa[..., None], mezcla((50, 80, 60), (215, 225, 140), luz * np.clip(1.2 - dc, 0, None) ** 0.7), c)
+    zona[copa] = "copa"
+    for rx_, largo, ph, tono in ramas:                                   # cada rama cuelga y se mece más por la punta
+        x0 = sx + rx_ * 0.17 / ASPECTO * 0.95
+        y0 = sy + 0.03 + 0.05 * (1 - rx_ ** 2) ** 0.5
+        for fila in range(int(y0 * FILAS), int(min(y0 + largo, 0.72) * FILAS)):
+            p = max(0.0, (fila / FILAS - y0) / largo)
+            xc = x0 + (0.012 * np.sin(fase + ph) + 0.006 * np.sin(2 * fase + ph * 2)) * p ** 1.5 / ASPECTO * 2
+            col_ = int(np.clip(xc, 0, 0.999) * COLS)
+            if (fila * 7 + int(ph * 100)) % 4 == 0 or zona[fila, col_] == "tronco":
+                continue                                                 # huecos entre hojas; el tronco se ve detrás
+            l = np.clip(0.5 + 0.5 * tono + 0.4 * rx_ - 0.4 * p, 0.1, 1)
+            c[fila, col_], zona[fila, col_] = mezcla((60, 96, 66), (220, 230, 150), np.array(l)), "rama"
     # hojas que caen (rosas): cruzan la pantalla k veces por bucle, así que vuelven a su sitio
     for hx, hy, k, ph in hojas:
         yy = (hy + (k * f % T) / T) % 1
@@ -116,7 +131,7 @@ def escena(f):
         b = max(0.0, np.sin(k * fase + ph)) ** 2
         if b > 0.05:
             r_, c_ = int((lyf + 0.01 * np.sin(fase + ph)) * FILAS), int((lxf + 0.01 * np.cos(fase + ph)) * COLS)
-            c[r_, c_], zona[r_, c_] = mezcla(c[r_, c_], (255, 235, 130), np.array(b)), "luz"
+            c[r_, c_], zona[r_, c_] = mezcla(c[r_, c_], (255, 220, 150), np.array(b) * 0.8), "luz"
     return np.clip(c, 0, 255), zona
 
 
@@ -140,7 +155,8 @@ def fotograma(f, G):
             continue
         i = np.clip((lum[m] ** 0.8 * len(chars)).astype(int), 0, len(chars) - 1)
         mascaras = np.stack([G[ch] for ch in chars])[i]                 # (n, CH, CW)
-        img[m] = mascaras[..., None] * np.clip(col[m] * 1.15 + 10, 0, 255)[:, None, None, :]
+        tinta = np.clip(col[m] * 1.15 + 10, 0, 255)[:, None, None, :]
+        img[m] = col[m][:, None, None, :] * FONDO + mascaras[..., None] * tinta * (1 - FONDO)  # velo suave del color + carácter
     img = img.transpose(0, 2, 1, 3, 4).reshape(FILAS * CH, COLS * CW, 3)
     return Image.fromarray(img.astype(np.uint8))
 
