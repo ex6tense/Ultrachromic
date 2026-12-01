@@ -1,17 +1,13 @@
 """lago.py: atardecer en un lago con sauce llorón, dibujado con miles de caracteres de colores.
-Escribe escena.webp (la animación, bucle perfecto) y codigo.svg (este mismo archivo resaltado, desplazándose).
+Escribe escena.webp (la animación, bucle perfecto, 16:9 para ocupar toda la pantalla) y escena.png (fija).
 Uso: python lago.py [--fijo N]   (Pillow + numpy)"""
-import html
-import io
-import keyword
 import sys
-import tokenize
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-COLS, FILAS = 266, 70          # rejilla de caracteres
-CW, CH = 6, 8                  # píxeles por carácter → 1596x560
+COLS, FILAS = 266, 112         # rejilla de caracteres
+CW, CH = 6, 8                  # píxeles por carácter → 1596x896 (16:9)
 T, FPS = 48, 12                # 4 s de bucle
 HZ = 0.6                       # horizonte
 SOL = (0.64, 0.4, 0.05)       # x, y, radio
@@ -180,55 +176,6 @@ def fotograma(f, A, rotulo):
     return im
 
 
-# ---------- el panel de código: este archivo, resaltado, desplazándose ----------
-COLORES = {"kw": "#c792ea", "str": "#c3e88d", "com": "#7f8a99", "num": "#f78c6c", "def": "#82aaff", "op": "#89ddff", "nom": "#d6deeb"}
-
-
-def resaltar(fuente):
-    lineas = [[] for _ in fuente.splitlines()]
-    anterior = None
-    for t in tokenize.generate_tokens(io.StringIO(fuente).readline):
-        if t.type in (tokenize.NEWLINE, tokenize.NL, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER):
-            continue
-        tipo = ("kw" if keyword.iskeyword(t.string) else "def" if anterior in ("def", "class") else "nom") if t.type == tokenize.NAME else \
-            {tokenize.STRING: "str", tokenize.COMMENT: "com", tokenize.NUMBER: "num", tokenize.OP: "op"}.get(t.type, "nom")
-        (f0, c0), (f1, c1) = t.start, t.end
-        partes = t.string.split("\n")
-        for k, p in enumerate(partes):                          # cadenas de varias líneas
-            lineas[f0 - 1 + k].append((c0 if k == 0 else 0, tipo, p))
-        anterior = t.string
-    return lineas
-
-
-def svg_codigo(fuente, ancho=1600, alto=342, lh=18):
-    lineas = resaltar(fuente)
-    n = len(lineas)
-    filas = []
-    for k in range(2 * n):                                      # dos copias seguidas: el desplazamiento cierra el bucle
-        y = 46 + k * lh
-        trozos, col = [], 0
-        for c0, t, p in lineas[k % n]:                          # los huecos van como espacios reales: alinea con cualquier fuente
-            trozos.append(" " * max(c0 - col, 0) + f'<tspan fill="{COLORES[t]}">{html.escape(p)}</tspan>')
-            col = c0 + len(p)
-        filas.append(f'<text y="{y}" xml:space="preserve"><tspan x="16" fill="#4b5263">{k % n + 1:>4}</tspan>   {"".join(trozos)}</text>')
-    dur = n * 0.9
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{ancho}" height="{alto}" viewBox="0 0 {ancho} {alto}" preserveAspectRatio="xMinYMin slice">
-<style>
-text {{ font: 13.5px Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace; white-space: pre; }}
-#rollo {{ animation: rollo {dur:.0f}s linear infinite; }}
-@keyframes rollo {{ to {{ transform: translateY(-{n * lh}px); }} }}
-@media (prefers-reduced-motion: reduce) {{ #rollo {{ animation: none; }} }}
-</style>
-<rect width="100%" height="100%" fill="#0b0e17" fill-opacity=".94"/>
-<rect y="{alto // 2}" width="100%" height="{lh}" fill="#ffffff" fill-opacity=".05"/>
-<g id="rollo">{"".join(filas)}</g>
-<rect width="100%" height="30" fill="#0b0e17"/>
-<text x="16" y="20" fill="#d6deeb">lago.py</text>
-<text x="{ancho - 230}" y="20" fill="#9aa4b2"><tspan fill="#c3e88d">●</tspan> running · {FPS} fps</text>
-<rect y="30" width="100%" height="1" fill="#ffffff" fill-opacity=".08"/>
-</svg>'''
-
-
 if __name__ == "__main__":
     A = atlas()
     rotulo = ImageFont.truetype(FUENTE, 12)
@@ -239,5 +186,4 @@ if __name__ == "__main__":
     assert np.array_equal(escena(T), escena(0)), "el bucle no cierra"
     fr[0].save("escena.webp", save_all=True, append_images=fr[1:], duration=1000 // FPS, loop=0, quality=72, method=6)
     fr[0].save("escena.png")                                    # fija, para quien reduce el movimiento
-    open("codigo.svg", "w", encoding="utf-8").write(svg_codigo(open(__file__, encoding="utf-8").read()))
     print("escena.webp", fr[0].size, T, "fotogramas")

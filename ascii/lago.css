@@ -1,23 +1,15 @@
-/* Fondo estilo "código que dibuja": arriba la escena en caracteres de colores (escena.webp) y abajo el editor con
-   el código que la genera (codigo.svg, se desplaza solo). Ambos salen de ascii/lago.py.
-   En el login y en las páginas sin imagen de fondo; con Fondos activado, la ficha usa la imagen de lo que se ve. */
+/* Fondo: atardecer en un lago dibujado con caracteres de colores (escena.webp, generada por ascii/lago.py), a pantalla
+   completa en el login y en las páginas sin imagen de fondo; con Fondos activado, la ficha usa la imagen de lo que se ve.
+   Oscurecido un poco para que el texto se lea. */
 #loginPage,
 html:not(.transparentDocument) .backgroundContainer:not(.withBackdrop) {
-  background:
-    linear-gradient(rgba(8, 6, 18, .28), rgba(8, 6, 18, .28)),
-    url('codigo.svg') left bottom / 100% 36vh no-repeat,
-    url('escena.webp') center top / max(100vw, calc(64vh * 2.85)) auto no-repeat,
-    #0b0e17 !important;
+  background: linear-gradient(rgba(8, 6, 18, .3), rgba(8, 6, 18, .3)), url('escena.webp') center / cover no-repeat, #1a1530 !important;
   background-attachment: fixed !important;
 }
 @media (prefers-reduced-motion: reduce) {
   #loginPage,
   html:not(.transparentDocument) .backgroundContainer:not(.withBackdrop) {
-    background:
-      linear-gradient(rgba(8, 6, 18, .28), rgba(8, 6, 18, .28)),
-      url('codigo.svg') left bottom / 100% 36vh no-repeat,
-      url('escena.png') center top / max(100vw, calc(64vh * 2.85)) auto no-repeat,
-      #0b0e17 !important;
+    background: linear-gradient(rgba(8, 6, 18, .3), rgba(8, 6, 18, .3)), url('escena.png') center / cover no-repeat, #1a1530 !important;
     background-attachment: fixed !important;
   }
 }
