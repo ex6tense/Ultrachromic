@@ -228,9 +228,12 @@ def pradera(f):
     # nubes grandes y esponjosas, más claras por arriba
     # deriva lenta hacia la derecha; dos copias desfasadas se funden para que el bucle cierre sin saltos ni vaivén
     p = (f % T) / T
-    n = (1 - p) * nubes(u * 2.4 - .15 * p, v * 5.5) + p * nubes(u * 2.4 - .15 * (p - 1), v * 5.5)
-    banda = suave(.02, .1, v) * (1 - suave(.3, .4, v))
-    nube = (suave(.36, .52, n) if NOMBRE == "noche" else suave(.5, .64, n)) * banda  # de día, menos nubes
+    # escala igual en x e y (con ASP) para que salgan cúmulos redondos y no franjas estiradas
+    nx, ny = u * ASP * 3.4, v * 3.4
+    n = (1 - p) * nubes(nx - .06 * p, ny) + p * nubes(nx - .06 * (p - 1), ny)
+    centro = np.exp(-((v - .2) / .13) ** 2)                    # más nubes a media altura del cielo, sin bordes rectos
+    m = n + .14 * centro
+    nube = suave(.58, .68, m) if NOMBRE == "noche" else suave(.62, .72, m)  # de día, menos nubes
     c = mezcla(c, mezcla(*P["nubes"], (n - .46) * 4 - v * 1.5 + .4), nube * .92)
     # el astro, por delante de las nubes finas
     ax, ay, ar = SOL[0], SOL[1] * HZP / HZ, SOL[2]
