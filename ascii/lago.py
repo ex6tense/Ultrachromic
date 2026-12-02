@@ -80,6 +80,8 @@ class Ruido:
     def __init__(self, semilla, octavas=4):
         r = np.random.default_rng(semilla)
         self.capas = [r.random((64, 64)) for _ in range(octavas)]
+        for g in self.capas:  # la fila/columna 63 repite la 0: el ruido da la vuelta sin un corte visible
+            g[63], g[:, 63] = g[0], g[:, 0]
 
     def __call__(self, x, y):
         x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float))
@@ -224,7 +226,9 @@ def pradera(f):
         r_, c_ = int(y0 * HZP / HZ * FILAS), int(x0 * COLS)
         c[r_, c_] = mezcla(c[r_, c_], (255, 255, 255), np.array((.55 + .45 * np.sin(k * fase + ph)) * (1 - y0 * 1.4)))
     # nubes grandes y esponjosas, más claras por arriba
-    n = nubes(u * 2.4 + .2 * cs, v * 5.5 + .2 * sn)
+    # deriva lenta hacia la derecha; dos copias desfasadas se funden para que el bucle cierre sin saltos ni vaivén
+    p = (f % T) / T
+    n = (1 - p) * nubes(u * 2.4 - .15 * p, v * 5.5) + p * nubes(u * 2.4 - .15 * (p - 1), v * 5.5)
     banda = suave(.02, .1, v) * (1 - suave(.3, .4, v))
     nube = (suave(.36, .52, n) if NOMBRE == "noche" else suave(.5, .64, n)) * banda  # de día, menos nubes
     c = mezcla(c, mezcla(*P["nubes"], (n - .46) * 4 - v * 1.5 + .4), nube * .92)
